@@ -1,0 +1,71 @@
+apply plugin: 'com.dynamero.props'
+
+def versions = props.load("version")
+
+if (versions == null)
+    versions = props.load("gradle")
+
+dependencies {
+    minecraft "com.mojang:minecraft:${versions.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${versions.fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${versions.fabric_api_version}"
+
+    // Ji Libs Mods Dependency ========================================================================================================================
+    //implementation include("dev.thementor.jilibs:jilibs:${jilibsVersion}")
+
+    // Mod Menu ======================================================================================================================================
+    //implementation("com.terraformersmc:modmenu:${modmenuVersion}")
+
+    // Mod Menu Badges Lib ===========================================================================================================================
+    //include(implementation("maven.modrinth:modmenu-badges-lib:${badgesVersion}"))
+
+    // PAL ===========================================================================================================================================
+    //implementation "io.github.ladysnake:PlayerAbilityLib:${palVersion}"
+    //include "io.github.ladysnake:PlayerAbilityLib:${palVersion}"
+
+    // Energy API Handling Dependency ================================================================================================================
+    //include api("teamreborn:energy:${energyVersion}") {
+    //    exclude(group: "net.fabricmc.fabric-api")
+    //}
+
+    // Kyrptonaught ==================================================================================================================================
+    // implementation "net.kyrptonaught:customportalapi:${kyrptonaughtVersion}"
+    //include "net.kyrptonaught:customportalapi:${kyrptonaughtVersion}"
+
+    // Jade ==========================================================================================================================================
+    //implementation "curse.maven:jade-324717:${jadeVersion}"
+
+    // TerraBlender ==================================================================================================================================
+    //implementation "com.github.glitchfiend:TerraBlender-fabric:${minecraftVersion}-${terrablenderVersion}"
+
+    // EMI Compatibility =============================================================================================================================
+    //compileOnly "dev.emi:emi-fabric:${emiVersion}:api"
+
+    // REI Compatibility =============================================================================================================================
+    //compileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${reiVersion}"
+    //compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${reiVersion}"
+
+    // JEI Compatibility =============================================================================================================================
+    //compileOnlyApi("mezz.jei:jei-${project.jeiMcVersion}-fabric-api:${jeiVersion}")
+
+    // Cloth Config ==================================================================================================================================
+    //api("me.shedaniel.cloth:cloth-config-fabric:${clothVersion}") {
+    //	exclude(group: "net.fabricmc.fabric-api")
+    //}
+
+    // Architectury ==================================================================================================================================
+    //api "dev.architectury:architectury-fabric:${architecturyVersion}"
+
+    // Tech Reborn Runtime Only ======================================================================================================================
+    //runtimeOnly("curse.maven:reborncore-237903:${rebornCurseVersion}")
+    //runtimeOnly("curse.maven:techreborn-233564:${techRebornVersion}")
+
+    // EMI Runtime Only ==============================================================================================================================
+    //modLocalRuntime "dev.emi:emi-fabric:${emiVersion}"
+
+    // REI Runtime Only ==============================================================================================================================
+    //runtimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:${reiVersion}"
+
+    // JEI Runtime Only ==============================================================================================================================
+    //runtimeOnly("mezz.jei:jei-${project.minecraftVersion}-fabric:${jeiVersion}")
+}

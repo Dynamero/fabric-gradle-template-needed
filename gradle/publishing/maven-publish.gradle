@@ -1,0 +1,130 @@
+apply plugin: 'com.dynamero.props'
+
+def dep = props.load('version')
+
+if (dep == null)
+    dep = props.load("gradle")
+
+def local = props.load('local')
+
+def localMavenUrl = local.MAVEN_URL
+def localMavenUsername = local.MAVEN_USERNAME
+def localMavenPassword = local.MAVEN_PASSWORD
+
+def ENV = System.getenv()
+def systemMavenURL = ENV.MAVEN_URL
+def systemMavenUser = ENV.MAVEN_USERNAME
+def systemMavenPass = ENV.MAVEN_PASSWORD
+
+import groovy.json.JsonSlurper
+
+def mavenUrl = localMavenUrl ?: systemMavenURL
+def mavenUsername = localMavenUsername ?: systemMavenUser
+def mavenPassword = localMavenPassword ?: systemMavenPass
+
+if (tasks.findByName('javadocJar')) {
+    build.dependsOn javadocJar
+}
+
+String modName = "${dep.fabric_gradle_mod_mod_name}"
+String modDescription = "${dep.fabric_gradle_mod_description}"
+
+publishing {
+    setupRepositories(repositories, mavenUrl, mavenUsername, mavenPassword)
+
+    publications {
+        mavenJava(MavenPublication) {
+            // Produces: mylib-common, mylib-fabric, mylib-neoforge
+            //artifactId = "${rootProject.name.toLowerCase()}-${project.name.toLowerCase()}"
+            artifactId = "${rootProject.name.toLowerCase()}-fabric"
+
+            // Fabric uses remapJar; Common and NeoForge use standard jar
+            def primaryJarTask = tasks.findByName('remapJar') ?: tasks.findByName('jar')
+            if (primaryJarTask) {
+                artifact(primaryJarTask) {
+                    builtBy primaryJarTask
+                }
+            }
+
+            if (tasks.findByName('sourcesJar')) {
+                artifact(sourcesJar) {
+                    builtBy sourcesJar
+                }
+            }
+
+            if (tasks.findByName('javadocJar')) {
+                artifact(javadocJar) {
+                    builtBy javadocJar
+                }
+            }
+
+            pom {
+                addPomMetadataInformation(project, pom, modName, modDescription)
+            }
+        }
+    }
+}
+
+def addPomMetadataInformation(Project project, MavenPom pom, String defaultModName, String defaultModDescription) {
+    // Locate fabric.mod.json for base info, falling back to root or fabric subproject
+    def fabricJsonFile = project.file("src/main/resources/fabric.mod.json")
+    if (!fabricJsonFile.exists()) {
+        fabricJsonFile = project.rootProject.file("fabric/src/main/resources/fabric.mod.json")
+    }
+
+    String modName = defaultModName
+    String modDescription = defaultModDescription
+
+    if (fabricJsonFile.exists()) {
+        def parsed = new JsonSlurper().parse(fabricJsonFile)
+        if (parsed.name != null)
+            modName = parsed.name
+
+        if (parsed.description != null)
+            modDescription = parsed.description
+    }
+
+    //pom.name = "${modName} (${project.name.capitalize()})"
+    pom.name = "${modName} (FABRIC)"
+    pom.description = modDescription
+    //TODO: Change the url for maven artifact
+    pom.url = "GITHUB_REPOSITORY_FOR_THIS_LIBRARY/tree/HEAD/${project.rootDir.relativePath(project.projectDir)}"
+
+    pom.licenses {
+        license {
+            name = "LGPL-3.0"
+            url = "https://www.gnu.org/licenses/lgpl-3.0.html"
+        }
+    }
+    pom.developers {
+        developer {
+            //TODO: Change the info for maven artifact
+            name = "TheMentor"
+            url = "https://www.dynamero.com"
+        }
+    }
+    pom.scm {
+        //TODO: Change the url for maven artifact
+        connection = "scm:git:GITHUB_REPOSITORY_FOR_THIS_LIBRARY.git"
+        url = "GITHUB_REPOSITORY_FOR_THIS_LIBRARY"
+        developerConnection = "scm:git:git@github.com:GITHUB_USERNAME/GITHUB_REPOSITORY.git"
+    }
+    pom.issueManagement {
+        system = "GitHub"
+        //TODO: Change the url for maven artifact
+        url = "GITHUB_REPOSITORY_FOR_THIS_LIBRARY/issues"
+    }
+}
+
+void setupRepositories(RepositoryHandler repositories, String mavenUrl, String mavenUsername, String mavenPassword) {
+    repositories.mavenLocal()
+    if (mavenUrl) {
+        repositories.maven {
+            url = mavenUrl
+            credentials {
+                username = mavenUsername
+                password = mavenPassword
+            }
+        }
+    }
+}

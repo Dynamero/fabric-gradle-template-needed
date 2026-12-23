@@ -1,0 +1,73 @@
+apply plugin: 'com.dynamero.props'
+
+def versions = props.load("version")
+
+if (versions == null)
+    versions = props.load("gradle")
+
+def projectDir = file("${project.rootDir.parent}/_BUILDS_/${versions.fabric_gradle_mod_mod_name}")
+
+clean.doFirst {
+    def versionPattern = version
+
+    println ">>> Starting clean task"
+    println ">>> Version to clean: ${versionPattern}"
+
+    def safeDelete = { File dir ->
+        if (dir.exists() && dir.isDirectory()) {
+            dir.eachFileRecurse { file ->
+                if (file.isFile()) {
+                    if (file.name.containst(versionPattern) && file.name.contains(project.base.archivesName.get())) {
+                        file.delete()
+                        println ">>> Deleted File: ${file.name}"
+                    }
+                }
+            }
+        } else {
+            println ">>> Skipping non-existinbg or non-directory path: ${dir}"
+        }
+    }
+
+    safeDelete(projectDir)
+}
+
+tasks.register("copySourceJars", Copy) {
+    description = "Copies source JARs from libs to a top-level directory"
+    group = "z-never used"
+
+    dependsOn sourcesJar // Explicit dependency declaration
+
+    doFirst {
+        // Create the destination directory if it doesn't exist
+        if (!projectDir.exists())
+            projectDir.mkdirs()
+    }
+
+    from(layout.buildDirectory.dir("libs").get().asFile) {
+        include '*-sources.jar'
+    }
+    into(projectDir)
+}
+
+tasks.register("copyModJars", Copy) {
+    description = "Copies main JARs from libs to a top-level directory"
+    group = "z-never used"
+
+    dependsOn jar // Explicit dependency declaration
+
+    doFirst {
+        // Create the destination directory if it doesn't exist
+        if (!projectDir.exists())
+            projectDir.mkdirs()
+    }
+
+    from(layout.buildDirectory.dir("libs").get().asFile) {
+        include '*.jar'
+        exclude '*-sources.jar'
+    }
+    into(projectDir)
+}
+
+tasks.named('jar').configure {
+    finalizedBy(copySourceJars, copyModJars)
+}

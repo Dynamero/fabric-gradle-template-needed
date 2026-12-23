@@ -1,0 +1,65 @@
+apply plugin: 'com.dynamero.props'
+
+def dep = props.load('version')
+
+if (dep == null)
+    dep = props.load("gradle")
+
+def local = props.load('local')
+
+def local_token = local.CURSEFORGE_TOKEN
+def local_project_id = local.CURSEFORGE_ID
+
+def ENV = System.getenv()
+def systemToken = ENV.CURSEFORGE_TOKEN
+def systemId = ENV.CURSEFORGE_ID
+
+def token = local_token ?: systemToken
+def project_id = local_project_id ?: systemId
+
+def mod_version = dep.fabric_gradle_mod_version
+def game_version = dep.minecraft_version
+def release_mode = dep.fabric_gradle_mod_release_mode
+def mod_name = dep.fabric_gradle_mod_mod_name
+
+def changelogFile = rootProject.file("CHANGELOG.md")
+def changelogContent = changelogFile.exists() ? changelogFile.text : "No changelog provided."
+
+def loaderName = 'fabric'
+def displayLoader = 'Fabric'
+
+def uploadTask = tasks.named('jar')
+
+curseforge {
+    apiToken = "${token}"
+
+    publications {
+        def pub = findByName("curseforge") ?: register("curseforge").get()
+        pub.projectId = "${project_id}"
+
+        pub.gameVersions.add("${game_version}")
+
+        pub.gameVersions.add("${loaderName}")
+
+        def mainArtifact = pub.artifacts.findByName("main") ?: pub.artifacts.register("main").get()
+
+        mainArtifact.from(uploadTask)
+        mainArtifact.displayName = "${mod_name} [${displayLoader}] - ${mod_version}"
+        mainArtifact.releaseType = "${release_mode}"
+
+        mainArtifact.changelog {
+            format = 'markdown'
+            content = changelogContent
+        }
+
+        mainArtifact.relations {
+            requiredDependency("fabric-api")
+        }
+    }
+}
+
+tasks.register('curseforge') {
+    group = 'publishing'
+    description = "Publishes ${project.name} artifacts to CurseForge"
+    dependsOn(tasks.named('publishToCurseForge'))
+}

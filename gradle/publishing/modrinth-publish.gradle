@@ -1,0 +1,46 @@
+apply plugin: 'com.dynamero.props'
+
+def dep = props.load('version')
+
+if (dep == null)
+    dep = props.load("gradle")
+
+def local = props.load('local')
+
+def local_token = local.MODRINTH_TOKEN
+def local_project_id = local.MODRINTH_ID
+
+def ENV = System.getenv()
+def systemToken = ENV.MODRINTH_TOKEN
+def systemId = ENV.MODRINTH_ID
+
+def token = local_token ?: systemToken
+def project_id = local_project_id ?: systemId
+
+def mod_version = dep.fabric_gradle_mod_version
+def game_version = dep.minecraft_version
+def release_mode = dep.fabric_gradle_mod_release_mode
+def mod_name = dep.fabric_gradle_mod_mod_name
+
+def changelogFile = rootProject.file("CHANGELOG.md")
+def changelogText = changelogFile.exists() ? changelogFile.text : "No changelog provided."
+
+def loaderName = 'fabric'
+def displayLoader = 'Fabric'
+
+def uploadTask = tasks.named('jar')
+
+modrinth {
+    token = "${token}"
+    projectId = "$project_id"
+    versionNumber = "${mod_version}+${loaderName}"
+    versionName = "${mod_name} [${displayLoader}] - ${mod_version}"
+    versionType = "${release_mode}"
+    uploadFile = uploadTask
+    gameVersions = ["${game_version}"]
+    loaders = [loaderName]
+    dependencies {
+        required.project "fabric-api"
+    }
+    changelog = changelogText
+}

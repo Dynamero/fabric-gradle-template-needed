@@ -1,0 +1,22 @@
+apply plugin: 'com.dynamero.props'
+
+def versions = props.load("version")
+
+if (versions == null)
+    versions = props.load("gradle")
+
+def getCommitCount = { ->
+    try {
+        def count = project.providers.exec {
+            workingDir = project.rootDir
+            commandLine 'git', 'rev-list', '--count', 'HEAD'
+        }.standardOutput.asText.get().trim()
+        return count
+    } catch (Exception e) {
+        println ">>> Git Count Failed: ${e.message}"
+        e.printStackTrace()
+        return "0"
+    }
+}
+
+version = "${versions.fabric_gradle_mod_version}.${getCommitCount()}"
